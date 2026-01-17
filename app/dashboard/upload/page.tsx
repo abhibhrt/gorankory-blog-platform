@@ -2,19 +2,13 @@
 
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import {
-    FiUploadCloud,
-    FiFileText,
-    FiShield,
-    FiLock,
-    FiImage,
-} from "react-icons/fi";
+import { FiUploadCloud, FiLock, FiImage } from "react-icons/fi";
 import BulkUpload from "@/components/BulkUpload";
 
 export default function UploadPage() {
     const [userId, setUserId] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
-    const [image, setImage] = useState<string | null>(null);
+    const [imageFile, setImageFile] = useState<File | null>(null);
 
     useEffect(() => {
         fetch("/api/auth/me")
@@ -24,14 +18,6 @@ export default function UploadPage() {
             })
             .finally(() => setLoading(false));
     }, []);
-
-    const handleImageUpload = (file: File) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-            setImage(reader.result as string);
-        };
-        reader.readAsDataURL(file);
-    };
 
     if (loading) {
         return (
@@ -68,7 +54,7 @@ export default function UploadPage() {
                 </div>
             </div>
 
-            {/* Image Upload Section */}
+            {/* Image Upload */}
             <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -88,16 +74,15 @@ export default function UploadPage() {
                             accept="image/*"
                             hidden
                             onChange={(e) => {
-                                if (e.target.files?.[0]) {
-                                    handleImageUpload(e.target.files[0]);
-                                }
+                                const file = e.target.files?.[0];
+                                if (file) setImageFile(file);
                             }}
                         />
                     </label>
 
-                    {image && (
+                    {imageFile && (
                         <img
-                            src={image}
+                            src={URL.createObjectURL(imageFile)}
                             alt="Preview"
                             className="w-16 h-16 object-cover rounded-[2px] border border-zinc-700"
                         />
@@ -111,7 +96,7 @@ export default function UploadPage() {
 
             {/* Bulk Upload */}
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <BulkUpload userId={userId || ""} image={image} />
+                <BulkUpload userId={userId || ""} imageFile={imageFile} />
             </motion.div>
 
             <div className="mt-12 pt-6 border-t border-zinc-900">

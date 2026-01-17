@@ -6,33 +6,53 @@ cloudinary.config({
     api_secret: process.env.CLOUDINARY_API_SECRET!,
 });
 
-export interface ImageRequest extends Request {
-    imageUrl?: string;
-    imagePublicId?: string;
+export interface UploadResult {
+    url: string;
+    publicId: string;
 }
 
 export class ImageHandler {
+    /**
+     * Uploads a File object (from formData)
+     */
     static async handleUpload(
-        req: ImageRequest,
-        image?: string,
+        file: File,
         folder = "uploads"
-    ): Promise<void> {
-        if (!image) return;
+    ): Promise<UploadResult> {
+        const buffer = Buffer.from(await file.arrayBuffer());
 
-        const result = await cloudinary.uploader.upload(image, {
-            folder,
-            resource_type: "image",
+        return new Promise((resolve, reject) => {
+            cloudinary.uploader
+                .upload_stream(
+                    {
+                        folder,
+                        resource_type: "image",
+                    },
+                    (error, result) => {
+                        if (error || !result) {
+                            return reject(error);
+                        }
+
+                        resolve({
+                            url: result.secure_url,
+                            publicId: result.public_id,
+                        });
+                    }
+                )
+                .end(buffer);
         });
-
-        req.imageUrl = result.secure_url;
-        req.imagePublicId = result.public_id;
     }
 
+    /**
+     * Safe delete (idempotent)
+     */
     static async safeDelete(publicId?: string): Promise<void> {
         if (!publicId) return;
+
         try {
-            await cloudinary.api.resource(publicId);
-            await cloudinary.uploader.destroy(publicId);
+            await cloudinary.uploader.destroy(publicId, {
+                resource_type: "image",
+            });
         } catch (error: any) {
             if (error?.http_code === 404) return;
             throw error;

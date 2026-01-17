@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { Article } from "@/models/article.model";
-import { ImageHandler, ImageRequest } from "@/lib/image.handler";
+import { ImageHandler } from "@/lib/image.handler";
 import { nanoid } from "nanoid";
 
 const slugify = (text: string) =>
@@ -13,27 +13,45 @@ const slugify = (text: string) =>
 
 export async function POST(req: Request) {
     try {
-        const body = await req.json();
-        const { articles, userId, image } = body;
+        const formData = await req.formData();
 
-        if (!articles || articles.length === 0) {
+        const articlesRaw = formData.get("articles");
+        const userId = formData.get("userId") as string;
+        const image = formData.get("image") as File | null;
+
+        if (!articlesRaw) {
             return NextResponse.json(
-                { error: "No articles received" },
+                { success: false, error: "No articles received" },
+                { status: 400 }
+            );
+        }
+
+        const articles = JSON.parse(articlesRaw as string);
+
+        if (!Array.isArray(articles) || articles.length === 0) {
+            return NextResponse.json(
+                { success: false, error: "Articles array empty" },
                 { status: 400 }
             );
         }
 
         await connectDB();
 
-        await ImageHandler.handleUpload(
-            req as ImageRequest,
-            image,
-            "article-images"
-        );
+        // ✅ IMAGE UPLOAD (SAFE)
+        let imageUrl = "";
+        let imagePublicId = "";
+
+        if (image) {
+            const uploadResult = await ImageHandler.handleUpload(
+                image,
+                "article-images"
+            );
+
+            imageUrl = uploadResult.url;
+            imagePublicId = uploadResult.publicId;
+        }
 
         const batchId = nanoid(10);
-        const imageUrl = (req as ImageRequest).imageUrl || "";
-        const imagePublicId = (req as ImageRequest).imagePublicId || "";
 
         const processedArticles = articles.map((item: any) => ({
             userId,
@@ -57,13 +75,17 @@ export async function POST(req: Request) {
 
         return NextResponse.json({
             success: true,
-            urls,
             batchId,
+            urls,
         });
     } catch (error: any) {
         console.error("ARTICLE BATCH CREATE ERROR:", error);
+
         return NextResponse.json(
-            { success: false, error: error.message },
+            {
+                success: false,
+                error: error?.message || "Internal Server Error",
+            },
             { status: 500 }
         );
     }

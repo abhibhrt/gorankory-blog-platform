@@ -54,7 +54,7 @@ export default function SignIn() {
                     </Link>
                     <h1 className="text-2xl font-bold tracking-tighter text-white uppercase">System Access</h1>
                     <p className="text-[10px] text-zinc-500 uppercase tracking-[0.3em] mt-2 font-medium">
-                        Secure Environment // Node v2.6.0
+                        Secure Environment
                     </p>
                 </div>
 
