@@ -1,3 +1,5 @@
+export const runtime = "nodejs";
+
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { Article } from "@/models/article.model";
@@ -19,9 +21,9 @@ export async function POST(req: Request) {
         const userId = formData.get("userId") as string;
         const image = formData.get("image") as File | null;
 
-        if (!articlesRaw) {
+        if (!articlesRaw || !userId) {
             return NextResponse.json(
-                { success: false, error: "No articles received" },
+                { success: false, error: "Invalid payload" },
                 { status: 400 }
             );
         }
@@ -37,18 +39,25 @@ export async function POST(req: Request) {
 
         await connectDB();
 
-        // ✅ IMAGE UPLOAD (SAFE)
         let imageUrl = "";
         let imagePublicId = "";
 
+        // 🔒 HARD SIZE CHECK (Vercel-safe)
+        if (image && image.size > 4 * 1024 * 1024) {
+            return NextResponse.json(
+                { success: false, error: "Image must be under 4MB" },
+                { status: 413 }
+            );
+        }
+
         if (image) {
-            const uploadResult = await ImageHandler.handleUpload(
+            const uploaded = await ImageHandler.handleUpload(
                 image,
                 "article-images"
             );
 
-            imageUrl = uploadResult.url;
-            imagePublicId = uploadResult.publicId;
+            imageUrl = uploaded.url;
+            imagePublicId = uploaded.publicId;
         }
 
         const batchId = nanoid(10);
@@ -80,12 +89,8 @@ export async function POST(req: Request) {
         });
     } catch (error: any) {
         console.error("ARTICLE BATCH CREATE ERROR:", error);
-
         return NextResponse.json(
-            {
-                success: false,
-                error: error?.message || "Internal Server Error",
-            },
+            { success: false, error: "Internal Server Error" },
             { status: 500 }
         );
     }
