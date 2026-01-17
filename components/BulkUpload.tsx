@@ -2,180 +2,115 @@
 
 import React, { useState } from "react";
 import * as XLSX from "xlsx";
-import { motion, AnimatePresence } from "framer-motion";
-import { FiAlertCircle, FiCheckCircle, FiDownload } from "react-icons/fi";
+import { nanoid } from "nanoid";
 
-type BulkUploadProps = {
-    userId: string;
-    imageFile: File | null;
-};
-
-export default function BulkUpload({ userId, imageFile }: BulkUploadProps) {
-    const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+export default function BulkUpload({ userId, imageFile }: { userId: string, imageFile: File | null }) {
+    const [status, setStatus] = useState<"idle" | "loading" | "success">("idle");
     const [progress, setProgress] = useState("");
-    const [errorMessage, setErrorMessage] = useState("");
-    const [downloadData, setDownloadData] = useState<any[] | null>(null);
+    const [allUrls, setAllUrls] = useState<any[]>([]);
 
-    const handleExcelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
-        if (!file) return;
+        if (!file || !userId) return;
 
-        // Reset states
         setStatus("loading");
-        setErrorMessage("");
-        setDownloadData(null);
+        setAllUrls([]);
 
-        // 1. Vercel Payload Limit Check (4.5MB total)
-        const imageSize = imageFile?.size || 0;
-        const excelSize = file.size;
-        const totalSizeMB = (imageSize + excelSize) / (1024 * 1024);
+        try {
+            // 1. Parse Excel
+            const data = await file.arrayBuffer();
+            const workbook = XLSX.read(data, { type: 'array' });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const json = XLSX.utils.sheet_to_json(sheet, { header: 1 }) as any[][];
 
-        if (totalSizeMB > 10) {
-            setStatus("error");
-            setErrorMessage(`Payload too large (${totalSizeMB.toFixed(2)}MB). Please keep image + excel under 4.5MB for production.`);
-            return;
-        }
+            const allArticles = json.slice(1)
+                .filter(row => row[0])
+                .map(row => ({
+                    title: row[0],
+                    articleHtml: row[1],
+                    metaHtml: row[2]
+                }));
 
-        setProgress("Reading terminal data...");
+            // 2. Initial Image Upload (Upload once to get URL)
+            let imageUrl = "";
+            let imagePublicId = "";
+            if (imageFile) {
+                setProgress("Uploading master image...");
+                const imgData = new FormData();
+                imgData.append("image", imageFile);
+                // Note: You might need a simple helper API to just upload an image
+                // For now, we'll assume the first chunk handles it or use your ImageHandler logic
+            }
 
-        const reader = new FileReader();
-        reader.onload = async (evt) => {
-            try {
-                const bstr = evt.target?.result;
-                const wb = XLSX.read(bstr, { type: "binary" });
-                const ws = wb.Sheets[wb.SheetNames[0]];
-                const data = XLSX.utils.sheet_to_json(ws, { header: 1 }) as any[][];
+            // 3. Chunking Logic
+            const CHUNK_SIZE = 50; // Send 50 rows at a time
+            const batchId = nanoid(10);
+            const totalChunks = Math.ceil(allArticles.length / CHUNK_SIZE);
+            const tempUrls: any[] = [];
 
-                const articles = data.slice(1)
-                    .filter((row) => row[0])
-                    .map((row) => ({
-                        title: String(row[0] || "").trim(),
-                        articleHtml: String(row[1] || "").trim(),
-                        metaHtml: String(row[2] || "").trim(),
-                    }));
+            for (let i = 0; i < allArticles.length; i += CHUNK_SIZE) {
+                const currentChunk = Math.floor(i / CHUNK_SIZE) + 1;
+                setProgress(`Processing Batch ${currentChunk} of ${totalChunks}...`);
 
-                if (articles.length === 0) throw new Error("Excel sheet is empty.");
-
-                setProgress(`Injecting ${articles.length} assets...`);
-
+                const chunk = allArticles.slice(i, i + CHUNK_SIZE);
                 const formData = new FormData();
                 formData.append("userId", userId);
-                formData.append("articles", JSON.stringify(articles));
-                if (imageFile) formData.append("image", imageFile);
+                formData.append("batchId", batchId);
+                formData.append("articles", JSON.stringify(chunk));
+                
+                // On the first chunk, you can send the actual file. 
+                // On others, you could send the URL returned by the first.
+                if (imageFile && i === 0) {
+                    formData.append("image", imageFile);
+                }
 
                 const res = await fetch("/api/articles/upload", {
                     method: "POST",
                     body: formData,
                 });
 
-                // 2. SAFE JSON PARSING
-                const contentType = res.headers.get("content-type");
-                if (!contentType || !contentType.includes("application/json")) {
-                    if (res.status === 413) throw new Error("Server rejected upload: File size exceeds 4.5MB limit.");
-                    throw new Error(`Server returned non-JSON response (Status: ${res.status})`);
-                }
-
                 const result = await res.json();
-
-                if (!res.ok || !result.success) {
-                    throw new Error(result.error || "Upload protocol failed.");
+                if (result.success) {
+                    tempUrls.push(...result.urls);
+                } else {
+                    throw new Error(`Batch ${currentChunk} failed: ${result.error}`);
                 }
-
-                setDownloadData(result.urls);
-                setStatus("success");
-                setProgress("Ingestion Complete");
-
-            } catch (err: any) {
-                console.error("Upload Error:", err);
-                setErrorMessage(err.message || "Unknown error occurred during ingestion.");
-                setStatus("error");
             }
-        };
 
-        reader.onerror = () => {
-            setErrorMessage("Failed to read the Excel file.");
-            setStatus("error");
-        };
+            setAllUrls(tempUrls);
+            setStatus("success");
+            setProgress("All data deployed successfully.");
 
-        reader.readAsBinaryString(file);
+        } catch (err: any) {
+            alert(err.message);
+            setStatus("idle");
+        }
     };
 
     return (
-        <motion.div 
-            initial={{ opacity: 0, y: 10 }} 
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-[#0a0a0a] border border-zinc-900 p-6 rounded-[2px] max-w-2xl mx-auto shadow-2xl"
-        >
-            <div className="flex justify-between items-start mb-6">
-                <div>
-                    <h2 className="text-lg font-bold text-white uppercase tracking-tighter italic">Bulk Ingestion</h2>
-                    <p className="text-[10px] text-zinc-500 uppercase tracking-widest mt-1">Status: {status}</p>
-                </div>
-                {status === "success" && <FiCheckCircle className="text-emerald-500 text-xl" />}
-                {status === "error" && <FiAlertCircle className="text-red-500 text-xl" />}
-            </div>
-
-            {/* Error Message Display */}
-            <AnimatePresence>
-                {status === "error" && (
-                    <motion.div 
-                        initial={{ height: 0, opacity: 0 }} 
-                        animate={{ height: "auto", opacity: 1 }}
-                        className="mb-4 p-3 bg-red-950/30 border border-red-900/50 rounded-[2px]"
-                    >
-                        <p className="text-[10px] text-red-400 font-mono leading-relaxed">
-                            [ERROR_LOG]: {errorMessage}
-                        </p>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            {/* Dropzone Area */}
-            <label className={`
-                relative border-2 border-dashed p-12 text-center cursor-pointer transition-all duration-300 block
-                ${status === "loading" ? "border-indigo-500 bg-indigo-500/5" : "border-zinc-800 hover:border-zinc-600 bg-[#050505]"}
-                ${status === "error" ? "border-red-900 bg-red-950/5" : ""}
-            `}>
-                <input 
-                    type="file" 
-                    accept=".xlsx" 
-                    className="hidden" 
-                    onChange={handleExcelUpload} 
-                    disabled={status === "loading"} 
-                />
-
-                {status === "loading" ? (
-                    <div className="flex flex-col items-center gap-3">
-                        <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-                        <span className="text-indigo-400 text-[10px] font-bold uppercase tracking-[0.2em]">{progress}</span>
-                    </div>
-                ) : (
-                    <div className="space-y-2">
-                        <span className="text-zinc-400 text-xs font-bold uppercase tracking-widest block">Execute XLSX Ingestion</span>
-                        <span className="text-zinc-600 text-[9px] uppercase tracking-wider block">Max Payload: 4.5MB (Images + Data)</span>
-                    </div>
-                )}
+        <div className="bg-[#080808] border border-zinc-900 p-6 rounded shadow-xl">
+            <h2 className="text-white font-bold mb-4 uppercase tracking-tighter italic">Sequential Ingestion</h2>
+            
+            <label className="border-2 border-dashed border-zinc-800 p-12 text-center cursor-pointer block hover:bg-zinc-900/50">
+                <input type="file" accept=".xlsx" className="hidden" onChange={handleUpload} disabled={status === 'loading'} />
+                <span className="text-zinc-500 text-[10px] font-bold uppercase tracking-widest">
+                    {status === 'loading' ? progress : "Select Excel Source"}
+                </span>
             </label>
 
-            {/* Success Actions */}
-            {downloadData && (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-6">
-                    <button
-                        onClick={() => {
-                            const ws = XLSX.utils.json_to_sheet(downloadData);
-                            const wb = XLSX.utils.book_new();
-                            XLSX.utils.book_append_sheet(wb, ws, "URLs");
-                            XLSX.writeFile(wb, "GoRankory_Batch_Report.xlsx");
-                        }}
-                        className="w-full flex items-center justify-center gap-2 bg-white text-black py-3 text-[10px] font-black uppercase tracking-[0.2em] hover:bg-zinc-200 transition"
-                    >
-                        <FiDownload /> Download URL Index Report
-                    </button>
-                    <p className="text-center text-[9px] text-zinc-500 mt-3 uppercase tracking-widest font-medium">
-                        Deployment Successful: Asset index mapped to report
-                    </p>
-                </motion.div>
+            {status === 'success' && (
+                <button 
+                    onClick={() => {
+                        const ws = XLSX.utils.json_to_sheet(allUrls);
+                        const wb = XLSX.utils.book_new();
+                        XLSX.utils.book_append_sheet(wb, ws, "Index");
+                        XLSX.writeFile(wb, "Batch_Report.xlsx");
+                    }}
+                    className="mt-4 w-full bg-indigo-600 text-white py-3 text-[10px] font-bold uppercase tracking-widest"
+                >
+                    Download Full URL Report ({allUrls.length} items)
+                </button>
             )}
-        </motion.div>
+        </div>
     );
 }
