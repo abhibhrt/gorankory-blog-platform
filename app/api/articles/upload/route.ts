@@ -1,10 +1,11 @@
-export const runtime = "nodejs";
-
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { Article } from "@/models/article.model";
 import { ImageHandler } from "@/lib/image.handler";
 import { nanoid } from "nanoid";
+
+// Increase timeout for Vercel (Pro plan only, otherwise defaults to 10-60s)
+export const maxDuration = 60; 
 
 const slugify = (text: string) =>
     text
@@ -15,49 +16,36 @@ const slugify = (text: string) =>
 
 export async function POST(req: Request) {
     try {
-        const formData = await req.formData();
+        await connectDB(); // Connect early to ensure DB is ready
 
+        const formData = await req.formData();
         const articlesRaw = formData.get("articles");
         const userId = formData.get("userId") as string;
         const image = formData.get("image") as File | null;
 
-        if (!articlesRaw || !userId) {
-            return NextResponse.json(
-                { success: false, error: "Invalid payload" },
-                { status: 400 }
-            );
+        if (!articlesRaw) {
+            return NextResponse.json({ success: false, error: "No articles received" }, { status: 400 });
         }
 
         const articles = JSON.parse(articlesRaw as string);
 
         if (!Array.isArray(articles) || articles.length === 0) {
-            return NextResponse.json(
-                { success: false, error: "Articles array empty" },
-                { status: 400 }
-            );
+            return NextResponse.json({ success: false, error: "Articles array empty" }, { status: 400 });
         }
 
-        await connectDB();
-
+        // Handle Image Upload
         let imageUrl = "";
         let imagePublicId = "";
 
-        // 🔒 HARD SIZE CHECK (Vercel-safe)
-        if (image && image.size > 4 * 1024 * 1024) {
-            return NextResponse.json(
-                { success: false, error: "Image must be under 4MB" },
-                { status: 413 }
-            );
-        }
-
-        if (image) {
-            const uploaded = await ImageHandler.handleUpload(
-                image,
-                "article-images"
-            );
-
-            imageUrl = uploaded.url;
-            imagePublicId = uploaded.publicId;
+        if (image && image.size > 0) {
+            try {
+                const uploadResult = await ImageHandler.handleUpload(image, "article-images");
+                imageUrl = uploadResult.url;
+                imagePublicId = uploadResult.publicId;
+            } catch (imgErr) {
+                console.error("Cloudinary Upload Error:", imgErr);
+                // Decide if you want to fail the whole request or continue without image
+            }
         }
 
         const batchId = nanoid(10);
@@ -75,7 +63,8 @@ export async function POST(req: Request) {
             },
         }));
 
-        const savedArticles = await Article.insertMany(processedArticles);
+        // Use insertMany with ordered: false for better performance in production
+        const savedArticles = await Article.insertMany(processedArticles, { ordered: false });
 
         const urls = savedArticles.map((a) => ({
             Title: a.title,
@@ -88,9 +77,9 @@ export async function POST(req: Request) {
             urls,
         });
     } catch (error: any) {
-        console.error("ARTICLE BATCH CREATE ERROR:", error);
+        console.error("PRODUCTION ERROR:", error);
         return NextResponse.json(
-            { success: false, error: "Internal Server Error" },
+            { success: false, error: error?.message || "Internal Server Error" },
             { status: 500 }
         );
     }
