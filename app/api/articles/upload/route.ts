@@ -52,7 +52,7 @@ export async function POST(req: Request) {
 
         const urls = savedArticles.map((a) => ({
             Title: a.title,
-            URL: `https://gorankory.com/blogs/${a.slug}`,
+            URL: `https://gorankory.vercel.app/blogs/${a.slug}`,
         }));
 
         return NextResponse.json({
