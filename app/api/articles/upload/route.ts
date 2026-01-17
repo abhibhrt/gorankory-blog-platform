@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { Article } from "@/models/article.model";
-import { ImageHandler } from "@/lib/image.handler";
 import { nanoid } from "nanoid";
 
-export const maxDuration = 60; 
+export const maxDuration = 60;
 
 const slugify = (text: string) =>
     text.toLowerCase().trim()
@@ -14,35 +13,26 @@ const slugify = (text: string) =>
 export async function POST(req: Request) {
     try {
         await connectDB();
-        const formData = await req.formData();
-        
-        const articlesRaw = formData.get("articles") as string;
-        const userId = formData.get("userId") as string;
-        const batchId = formData.get("batchId") as string; // Received from frontend
-        const imageUrl = formData.get("imageUrl") as string; // Already uploaded URL
-        const imagePublicId = formData.get("imagePublicId") as string;
+        const body = await req.json();
 
-        const articles = JSON.parse(articlesRaw);
+        const { userId, batchId, articles, imageUrl, imagePublicId } = body;
 
-        const processed = articles.map((item: any) => ({
+        const docs = articles.map((item: any) => ({
             userId,
             batchId,
-            title: item.title || "Untitled",
-            articleContent: item.articleHtml || "",
-            metaDesc: item.metaHtml || "",
-            slug: `${slugify(item.title || "post")}-${nanoid(6)}`,
+            title: item.title,
+            articleContent: item.articleHtml,
+            metaDesc: item.metaHtml,
+            slug: `${slugify(item.title)}-${nanoid(6)}`,
             image: { url: imageUrl, publicId: imagePublicId }
         }));
 
-        const savedArticles = await Article.insertMany(processed, { ordered: false });
-
-        const urls = savedArticles.map((a) => ({
-            Title: a.title,
-            URL: `https://gorankory.vercel.app/blogs/${a.slug}`,
-        }));
-
-        return NextResponse.json({ success: true, urls });
-    } catch (error: any) {
-        return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+        const saved = await Article.insertMany(docs, { ordered: false });
+        return NextResponse.json({
+            success: true,
+            urls: saved.map(a => ({ Title: a.title, URL: `.../blogs/${a.slug}` }))
+        });
+    } catch (e: any) {
+        return NextResponse.json({ success: false, error: e.message }, { status: 500 });
     }
 }
