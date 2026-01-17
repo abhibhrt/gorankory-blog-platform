@@ -30,7 +30,7 @@ export default function BulkUpload({ userId, imageFile }: BulkUploadProps) {
         const excelSize = file.size;
         const totalSizeMB = (imageSize + excelSize) / (1024 * 1024);
 
-        if (totalSizeMB > 4.5) {
+        if (totalSizeMB > 10) {
             setStatus("error");
             setErrorMessage(`Payload too large (${totalSizeMB.toFixed(2)}MB). Please keep image + excel under 4.5MB for production.`);
             return;
