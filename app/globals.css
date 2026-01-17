@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #050505;
+  --color-foreground: #ffffff;
+  --color-card: #111111;
+  --radius-custom: 2px;
+}
+
+/* Base resets */
+@layer base {
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01", "ss03", "cv01", "cv11";
+  }
+}
+
+/* Professional SEO Typography */
+@layer components {
+  .prose-seo {
+    @apply text-gray-400 leading-relaxed text-sm;
+  }
+  
+  .prose-seo h1, .prose-seo h2, .prose-seo h3 {
+    @apply text-white font-bold mt-6 mb-3 tracking-tighter;
+  }
+
+  .prose-seo a {
+    @apply text-blue-500 underline underline-offset-4 hover:text-blue-400 transition-colors;
+  }
+
+  /* Force the 2px radius everywhere */
+  input, button, .card {
+    border-radius: var(--radius-custom) !important;
+  }
+}
+
+/* Minimalist Scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-[#222] rounded-full hover:bg-[#333];
+}

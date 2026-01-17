@@ -1,0 +1,13 @@
+GoRankory/
+├── app/                  # Route handlers and Pages
+│   ├── api/              # Backend endpoints
+│   ├── auth/             # Login/Signup pages
+│   ├── blogs/            # Dynamic SEO routes [slug]
+│   ├── dashboard/        # Upload & management
+│   └── layout.tsx        # Global SEO & Providers
+├── models/               # Mongoose Schemas
+├── lib/                  # Database & Utility functions
+├── components/           # UI Components (Atomic design)
+├── public/               # Static assets
+├── .eslintrc.json
+└── tailwind.config.ts
