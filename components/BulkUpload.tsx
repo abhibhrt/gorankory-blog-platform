@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 
 type BulkUploadProps = {
     userId: string;
+    imageFile: File | null;
 };
 
 export default function BulkUpload({ userId }: BulkUploadProps) {
