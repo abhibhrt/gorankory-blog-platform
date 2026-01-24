@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, Suspense } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -12,7 +12,8 @@ import {
     FiActivity,
 } from "react-icons/fi";
 
-export default function SignIn() {
+// 1. Move the logic into a sub-component
+function SignInForm() {
     const [form, setForm] = useState({ email: "", password: "" });
     const [loading, setLoading] = useState(false);
     const searchParams = useSearchParams();
@@ -45,6 +46,61 @@ export default function SignIn() {
     };
 
     return (
+        <form onSubmit={handleSubmit} className="space-y-6">
+            <div>
+                <label className="flex items-center gap-2 text-[10px] text-zinc-500 uppercase font-bold mb-2 ml-1 tracking-widest">
+                    <FiMail className="text-indigo-500" /> Identity / Email
+                </label>
+                <input
+                    type="email"
+                    required
+                    placeholder="operator@gorankory.com"
+                    className="w-full bg-[#050505] border border-zinc-800 p-3 text-sm text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 outline-none transition-all placeholder:text-zinc-800 rounded-[1px]"
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                />
+            </div>
+
+            <div>
+                <div className="flex justify-between items-center mb-2 ml-1">
+                    <label className="flex items-center gap-2 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">
+                        <FiLock className="text-indigo-500" /> Access Key
+                    </label>
+                    <Link href="#" className="text-[9px] text-zinc-600 hover:text-white transition-colors uppercase font-bold tracking-tighter">
+                        Forgot Key?
+                    </Link>
+                </div>
+                <input
+                    type="password"
+                    required
+                    placeholder="••••••••"
+                    className="w-full bg-[#050505] border border-zinc-800 p-3 text-sm text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 outline-none transition-all placeholder:text-zinc-800 rounded-[1px]"
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                />
+            </div>
+
+            <button
+                disabled={loading}
+                className="group w-full bg-white text-black py-3 text-[11px] font-black uppercase tracking-[0.2em] mt-4 hover:bg-indigo-500 hover:text-white active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed rounded-[1px] flex items-center justify-center gap-2"
+            >
+                {loading ? (
+                    <>
+                        <FiActivity className="animate-spin" />
+                        Authenticating...
+                    </>
+                ) : (
+                    <>
+                        Initialize Session
+                        <FiChevronRight className="group-hover:translate-x-1 transition-transform" />
+                    </>
+                )}
+            </button>
+        </form>
+    );
+}
+
+// 2. Main Export with Suspense Boundary
+export default function SignIn() {
+    return (
         <div className="min-h-screen flex items-center justify-center bg-[#050505] px-4 selection:bg-indigo-500/30 font-sans">
             <motion.div
                 initial={{ opacity: 0, y: 10 }}
@@ -70,55 +126,10 @@ export default function SignIn() {
                     {/* Decorative accent */}
                     <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent" />
 
-                    <form onSubmit={handleSubmit} className="space-y-6">
-                        <div>
-                            <label className="flex items-center gap-2 text-[10px] text-zinc-500 uppercase font-bold mb-2 ml-1 tracking-widest">
-                                <FiMail className="text-indigo-500" /> Identity / Email
-                            </label>
-                            <input
-                                type="email"
-                                required
-                                placeholder="operator@gorankory.com"
-                                className="w-full bg-[#050505] border border-zinc-800 p-3 text-sm text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 outline-none transition-all placeholder:text-zinc-800 rounded-[1px]"
-                                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                            />
-                        </div>
-
-                        <div>
-                            <div className="flex justify-between items-center mb-2 ml-1">
-                                <label className="flex items-center gap-2 text-[10px] text-zinc-500 uppercase font-bold tracking-widest">
-                                    <FiLock className="text-indigo-500" /> Access Key
-                                </label>
-                                <Link href="#" className="text-[9px] text-zinc-600 hover:text-white transition-colors uppercase font-bold tracking-tighter">
-                                    Forgot Key?
-                                </Link>
-                            </div>
-                            <input
-                                type="password"
-                                required
-                                placeholder="••••••••"
-                                className="w-full bg-[#050505] border border-zinc-800 p-3 text-sm text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 outline-none transition-all placeholder:text-zinc-800 rounded-[1px]"
-                                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                            />
-                        </div>
-
-                        <button
-                            disabled={loading}
-                            className="group w-full bg-white text-black py-3 text-[11px] font-black uppercase tracking-[0.2em] mt-4 hover:bg-indigo-500 hover:text-white active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed rounded-[1px] flex items-center justify-center gap-2"
-                        >
-                            {loading ? (
-                                <>
-                                    <FiActivity className="animate-spin" />
-                                    Authenticating...
-                                </>
-                            ) : (
-                                <>
-                                    Initialize Session
-                                    <FiChevronRight className="group-hover:translate-x-1 transition-transform" />
-                                </>
-                            )}
-                        </button>
-                    </form>
+                    {/* Wrapped in Suspense */}
+                    <Suspense fallback={<div className="text-center py-10 text-zinc-500 text-[10px] uppercase animate-pulse">Establishing Link...</div>}>
+                        <SignInForm />
+                    </Suspense>
 
                     <div className="mt-8 pt-6 border-t border-zinc-900/50 text-center">
                         <p className="text-[10px] text-zinc-600 uppercase tracking-widest">
