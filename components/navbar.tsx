@@ -38,7 +38,6 @@ export default function Navbar() {
     <nav className="border-b border-[#1a1a1a] bg-[#050505]/90 backdrop-blur-xl sticky top-0 z-50 w-full">
       <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
 
-        {/* Logo */}
         <Link href="/" className="flex items-center group">
           <img src="/icon.png" alt="GoRankory Logo" className="w-10 h-10 object-contain" />
           <span className="text-lg font-bold tracking-tighter text-white uppercase ml-2">
@@ -46,7 +45,6 @@ export default function Navbar() {
           </span>
         </Link>
 
-        {/* Action Section */}
         <div className="flex items-center gap-5">
           {!isAuthenticated ? (
             <>
@@ -59,7 +57,6 @@ export default function Navbar() {
             </>
           ) : (
             <div className="relative" ref={dropdownRef}>
-              {/* Profile Toggle Button */}
               <button
                 onClick={() => setIsOpen(!isOpen)}
                 className="cursor-pointer flex items-center gap-3 pl-4 border-l border-[#1a1a1a] hover:opacity-80 transition-opacity"
@@ -79,7 +76,6 @@ export default function Navbar() {
                 </div>
               </button>
 
-              {/* Dropdown Popup */}
               {isOpen && (
                 <div className="absolute right-0 mt-2 w-48 bg-[#0a0a0a] border border-[#1a1a1a] rounded-sm shadow-2xl py-1 z-50 animate-in fade-in zoom-in duration-150">
                   <Link
