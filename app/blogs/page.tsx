@@ -90,7 +90,7 @@ export default function PublicBlogList() {
             const isLastElement = blogs.length === i + 1;
             return (
               <motion.div
-                key={blog._id}
+                key={i}
                 ref={isLastElement ? lastBlogElementRef : null}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -101,12 +101,10 @@ export default function PublicBlogList() {
                   className="group flex flex-col md:flex-row md:items-center justify-between p-5 bg-[#080808] border border-zinc-900 hover:border-zinc-700 transition-all rounded-[2px] relative overflow-hidden"
                 >
                   <div className="flex items-center gap-6 z-10">
-                    <div className="hidden md:flex flex-col items-center">
-                      <img src={blog.image?.url || ""} alt="blog image" className="w-20 h-16 object-cover rounded-[5px]" />
-                    </div>
+                    <img src={blog.image?.url || ""} alt="blog image" className="w-20 h-16 object-cover rounded-[5px]" />
                     <div>
                       <h2 className="text-sm md:text-base font-bold text-zinc-200 group-hover:text-white transition-colors tracking-tight">
-                        {blog.title}
+                        {blog.title.length > 60 ? blog.title.slice(0, 57) + "..." : blog.title}
                       </h2>
                       <div className="flex items-center gap-3 mt-1.5">
                         <span className="text-[9px] font-mono text-zinc-600 uppercase tracking-tighter">

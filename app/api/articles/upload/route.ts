@@ -10,12 +10,19 @@ const slugify = (text: string) =>
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-+|-+$/g, "");
 
-export async function POST(req: Request) {
+export async function POST(request: Request) {
     try {
         await connectDB();
-        const body = await req.json();
 
-        const { userId, batchId, articles, imageUrl, imagePublicId } = body;
+        const body = await request.json();
+
+        const { batchId, articles, imageUrl, imagePublicId } = body;
+
+        const userId = request.headers.get('user-id');
+
+        if (!userId) {
+            return NextResponse.json({ success: false, error: "unauthorized user" }, { status: 401 });
+        }
 
         const docs = articles.map((item: any) => ({
             userId,
@@ -30,7 +37,7 @@ export async function POST(req: Request) {
         const saved = await Article.insertMany(docs, { ordered: false });
         return NextResponse.json({
             success: true,
-            urls: saved.map(a => ({ Title: a.title, URL: `.../blogs/${a.slug}` }))
+            urls: saved.map(a => ({ Title: a.title, URL: `http://gorankory.vercel.app/blogs/${a.slug}` }))
         });
     } catch (e: any) {
         return NextResponse.json({ success: false, error: e.message }, { status: 500 });

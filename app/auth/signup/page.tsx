@@ -108,7 +108,7 @@ export default function SignUp() {
 
                         <button
                             disabled={loading}
-                            className="group w-full bg-white text-black py-3 text-[11px] font-black uppercase tracking-[0.2em] mt-2 hover:bg-indigo-500 hover:text-white active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed rounded-[1px] flex items-center justify-center gap-2"
+                            className="group w-full bg-white text-black py-3 text-[11px] font-black uppercase tracking-[0.2em] mt-2 hover:bg-indigo-500 hover:text-white active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed rounded-[1px] flex items-center justify-center gap-2 cursor-pointer"
                         >
                             {loading ? "Allocating Resources..." : (
                                 <>
@@ -130,13 +130,6 @@ export default function SignUp() {
                     </p>
                 </div>
             </motion.div>
-
-            {/* Background Decorative Element */}
-            <div className="fixed bottom-8 right-8 hidden md:block">
-                <span className="text-[9px] font-mono text-zinc-800 select-none uppercase tracking-[0.6em]">
-                    GoRankory // Deployment Alpha
-                </span>
-            </div>
         </div>
     );
 }

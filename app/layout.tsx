@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
+import AuthHydrator from "@/lib/AuthHydrator";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -28,9 +29,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark">
-      <body
-        className={`${inter.className} bg-[#050505] text-white antialiased selection:bg-blue-500/30`}
-      >
+      <body className={`${inter.className} bg-[#050505] text-white antialiased selection:bg-blue-500/30`}>
+        <AuthHydrator />
         <Navbar />
         {children}
         <Footer />

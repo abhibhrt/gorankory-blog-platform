@@ -1,16 +1,18 @@
+import User from '@/models/user.model';
 import { NextResponse } from 'next/server';
-import jwt from 'jsonwebtoken';
-import { cookies } from 'next/headers';
 
-export async function GET() {
+export async function GET(request: Request) {
     try {
-        const cookieStore = await cookies();
-        const token = cookieStore.get('token')?.value;
+        const userId = request.headers.get('user-id');
 
-        if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        const user = await User.findById(userId).select('-password');
 
-        const decoded: any = jwt.verify(token, process.env.JWT_SECRET!);
-        return NextResponse.json({ success: true, userId: decoded.userId });
+        if (!user) {
+            return NextResponse.json({ error: "User not found" }, { status: 404 });
+        }
+
+        return NextResponse.json({ success: true, user });
+        
     } catch (error) {
         return NextResponse.json({ error: "Invalid session" }, { status: 401 });
     }

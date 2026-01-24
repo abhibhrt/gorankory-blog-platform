@@ -1,34 +1,42 @@
 "use client";
 
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import Link from 'next/link';
-import { FiMail, FiLock, FiChevronRight, FiShield, FiActivity } from 'react-icons/fi';
+import React, { useState } from "react";
+import { motion } from "framer-motion";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import {
+    FiMail,
+    FiLock,
+    FiChevronRight,
+    FiShield,
+    FiActivity,
+} from "react-icons/fi";
 
 export default function SignIn() {
-    const [form, setForm] = useState({ email: '', password: '' });
+    const [form, setForm] = useState({ email: "", password: "" });
     const [loading, setLoading] = useState(false);
+    const searchParams = useSearchParams();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
 
         try {
-            const res = await fetch('/api/auth/signin', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+            const res = await fetch("/api/auth/signin", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(form),
+                credentials: "include",
             });
 
             const data = await res.json();
 
-            if (res.ok) {
-                localStorage.setItem('token', data.token);
-                window.location.href = '/dashboard';
-            } else {
-                // You can replace this with a toast notification library like sonner
+            if (!res.ok) {
                 console.error(data.error || "Authentication failed");
+                return;
             }
+            const redirectTo = searchParams.get("redirect") || "/dashboard";
+            window.location.replace(redirectTo);
         } catch (err) {
             console.error("Login error", err);
         } finally {

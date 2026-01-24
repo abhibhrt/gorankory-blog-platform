@@ -4,6 +4,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { FiExternalLink, FiGlobe, FiCpu, FiAlertCircle } from 'react-icons/fi';
+import { useAuthStore } from '@/app/store/useAuthStore';
 
 interface ArticleItem {
     _id: string;
@@ -17,7 +18,7 @@ export default function MyArticles() {
     const [loading, setLoading] = useState(false);
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(true);
-    const [userId, setUserId] = useState<string | null>(null);
+    const userId = useAuthStore((s) => s.user?.id);
 
     const observer = useRef<IntersectionObserver | null>(null);
     const lastElementRef = useCallback((node: HTMLDivElement) => {
@@ -30,14 +31,6 @@ export default function MyArticles() {
         });
         if (node) observer.current.observe(node);
     }, [loading, hasMore]);
-
-    useEffect(() => {
-        fetch('/api/auth/me')
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) setUserId(data.userId);
-            });
-    }, []);
 
     useEffect(() => {
         if (!userId) return;

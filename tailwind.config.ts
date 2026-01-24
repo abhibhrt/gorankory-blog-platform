@@ -4,9 +4,11 @@ module.exports = {
   theme: {
     extend: {
       borderRadius: {
-        DEFAULT: '2px', 
+        DEFAULT: '2px',
       },
     },
   },
-  plugins: [],
+  plugins: [
+    typography,
+  ],
 };

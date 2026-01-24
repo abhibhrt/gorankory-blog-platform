@@ -5,10 +5,8 @@ import * as XLSX from "xlsx";
 import { nanoid } from "nanoid";
 
 export default function BulkUpload({
-    userId,
     storedImage
 }: {
-    userId: string,
     storedImage: { url: string, publicId: string } | null
 }) {
     const [status, setStatus] = useState<"idle" | "loading" | "success">("idle");
@@ -17,7 +15,7 @@ export default function BulkUpload({
 
     const handleExcelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
-        if (!file || !userId) return;
+        if (!file ) return;
 
         setStatus("loading");
         try {
@@ -34,7 +32,7 @@ export default function BulkUpload({
                     metaHtml: row[2]
                 }));
 
-            const CHUNK_SIZE = 40; // Smaller chunks for high stability
+            const CHUNK_SIZE = 40;
             const batchId = nanoid(10);
             const totalChunks = Math.ceil(allArticles.length / CHUNK_SIZE);
             const tempUrls: any[] = [];
@@ -45,13 +43,11 @@ export default function BulkUpload({
 
                 const chunk = allArticles.slice(i, i + CHUNK_SIZE);
 
-                // We send a JSON object now because there's NO File object anymore!
-                // This makes the request extremely light.
                 const res = await fetch("/api/articles/upload", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
+                    credentials: "include",
                     body: JSON.stringify({
-                        userId,
                         batchId,
                         articles: chunk,
                         imageUrl: storedImage?.url || "",

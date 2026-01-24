@@ -18,7 +18,10 @@ export default function DashboardHome() {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const res = await fetch('/api/dashboard/stats');
+        const res = await fetch('/api/dashboard/stats', { 
+          method: 'GET',
+          credentials: 'include'
+        });
         if (!res.ok) throw new Error("Network response was not ok");
         const data = await res.json();
         if (data.success) setStats(data.data);
@@ -33,7 +36,7 @@ export default function DashboardHome() {
 
   const statCards = [
     { label: 'Total Index', value: stats.totalArticles, icon: FiDatabase },
-    { label: 'Expiring Soon', value: stats.expiringSoon, icon: FiClock, color: 'text-amber-500' },
+    { label: 'Expiring Soon', value: stats.expiringSoon, icon: FiClock, color: 'text-red-600' },
     { label: 'Active Batches', value: stats.totalBatches, icon: FiLayers },
   ];
 
