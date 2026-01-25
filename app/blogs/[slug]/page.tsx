@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { FiArrowLeft, FiCalendar, FiActivity, FiLoader, FiUser } from 'react-icons/fi';
+import NotFound from '@/app/not-found';
 
 export default function BlogDetails() {
   const { slug } = useParams();
@@ -34,10 +35,9 @@ export default function BlogDetails() {
   }
 
   if (!article || article.error) {
-    return <div className="text-white text-center mt-20">Article Not Found</div>;
+    return <NotFound />;
   }
 
-  // --- URL Extraction Logic ---
   const urlRegex = /(https?:\/\/[^\s]+)/g;
   const foundUrls = article.metaDesc?.match(urlRegex);
   const targetUrl = foundUrls ? foundUrls[0] : "#";
