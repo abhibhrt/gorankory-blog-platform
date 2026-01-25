@@ -16,7 +16,6 @@ export async function GET(req: Request) {
         const articles = await Article.find({ batchId }).select('title slug');
 
         const data = articles.map(a => ({
-            'Article Title': a.title,
             'Live URL': `https://gorankory.vercel.app/blogs/${a.slug}`,
             'Expiry Date': '90 Days from Upload'
         }));

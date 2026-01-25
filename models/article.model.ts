@@ -1,7 +1,11 @@
 import mongoose from 'mongoose';
 
 const ArticleSchema = new mongoose.Schema({
-    userId: { type: String, required: true },
+    userId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        required: true
+    },
     title: { type: String, required: true },
     slug: { type: String, required: true, unique: true },
     articleContent: { type: String, required: true },
