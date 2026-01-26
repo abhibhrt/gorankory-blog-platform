@@ -47,11 +47,6 @@ export default function BlogDetails() {
     `<a href="${targetUrl}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 underline font-bold hover:text-white transition-colors">𝐕𝐢𝐬𝐢𝐭 𝐮𝐬 𝐧𝐨𝐰</a>`
   ).replace(urlRegex, '');
 
-  const formattedArticleContent = article.articleContent?.replace(
-    urlRegex,
-    (url: string) => `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 underline hover:text-white transition-colors">${url}</a>`
-  );
-
   return (
     <main className="min-h-screen bg-[#050505] text-zinc-300 selection:bg-indigo-500/30">
       <nav className="border-b border-zinc-900 bg-[#050505]/80 backdrop-blur-md sticky top-0">
@@ -94,7 +89,7 @@ export default function BlogDetails() {
               prose-a:text-indigo-400 prose-a:underline 
               [&_a]:text-indigo-400 [&_a]:underline
               prose-p:text-zinc-400 prose-p:text-lg prose-p:leading-relaxed"
-            dangerouslySetInnerHTML={{ __html: article.articleContent ? formattedArticleContent : '<p>No content available.</p>' }}
+            dangerouslySetInnerHTML={{ __html: article.articleContent }}
           />
         </section>
 
