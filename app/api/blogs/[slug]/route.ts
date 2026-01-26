@@ -7,8 +7,9 @@ export async function GET(
     { params }: { params: Promise<{ slug: string }> }
 ) {
     try {
-        const { slug } = await params;
         await connectDB();
+
+        const { slug } = await params;
 
         const article = await Article.findOne({ slug }).populate('userId', 'name email');
 
